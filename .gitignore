@@ -9,3 +9,5 @@ data/processed/*_workspace.RData
 # Keep only essential data
 !data/processed/deg_results.rds
 !data/processed/enrichment_results.rds
+# R temporary files
+.RDataTmp

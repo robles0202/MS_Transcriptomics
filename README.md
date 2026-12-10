@@ -1,173 +1,54 @@
-# Análisis Transcriptómico Comparativo de Subtipos de Esclerosis Múltiple
+# Transcriptomic signatures of multiple sclerosis subtypes
 
-**Autor:** Rubén Ballester Robles\
-**Máster:** Bioinformática - Universidad de Valencia\
-**Asignatura:** Estudios in silico en Biomedicina\
-**Curso:** 2025-2026
+**Project for the MSc in Bioinformatics, Universitat de València (course: *In silico studies in Biomedicine*, 2025–2026).**
+Author: **Rubén Ballester Robles**
 
-------------------------------------------------------------------------
+🇪🇸 *Versión en español: [README.es.md](README.es.md)*
 
-## Descripción del Proyecto
+---
 
-Análisis transcriptómico del dataset GSE17048 para identificar genes diferencialmente expresados entre los tres subtipos clínicos de Esclerosis Múltiple (RRMS, SPMS, PPMS) y controles sanos, con el objetivo de caracterizar perfiles moleculares específicos e identificar biomarcadores que permitan distinguir entre formas recurrentes y progresivas.
+## TL;DR
 
-## Estructura del Proyecto
+| | |
+|---|---|
+| **Question** | Can blood gene expression tell the clinical forms of multiple sclerosis apart (relapsing-remitting RRMS, secondary progressive SPMS, primary progressive PPMS)? |
+| **Data** | GEO [GSE17048](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE17048): **144 whole-blood samples** (36 RRMS, 20 SPMS, 43 PPMS, 45 healthy controls), Illumina HumanHT-12 V3, treatment-naive patients; **8,143 genes** analysed. |
+| **Approach** | Modular R pipeline: QC and PCA → **6 limma contrasts** (\|log2FC\| > 0.3, FDR < 0.1, Benjamini–Hochberg) → Venn analysis of subtype-specific genes → GO/KEGG enrichment → STRING protein–protein interaction networks. |
+| **Result** | **44 DEGs in RRMS** and **42 in PPMS** vs. controls, largely subtype-specific (only 8 shared). No significant genes for SPMS (smallest group, n = 20). PPI networks reveal 4 functional modules per subtype. |
 
-```         
-MS_Transcriptomics/
-├── data/
-│   ├── raw/              # Datos crudos de GEO (GSE17048)
-│   ├── processed/        # Datos procesados y normalizados
-│   └── metadata/         # Información de muestras y fenotipos
-├── scripts/
-│   ├── 01_setup/         # Configuración inicial y descarga de datos
-│   ├── 02_qc/            # Control de calidad y exploración
-│   ├── 03_differential_expression/  # Análisis de expresión diferencial
-│   ├── 04_functional_analysis/      # Enriquecimiento funcional y redes
-│   └── 05_visualization/ # Generación de figuras
-├── results/
-│   ├── figures/          # Figuras generadas (PCA, volcano, heatmaps...)
-│   └── tables/           # Tablas de genes diferenciales
-└── README.md            # Este archivo
+<p align="center">
+  <img src="results/figures/volcano_combined_vs_control.png" width="48%" alt="Volcano plots vs. controls">
+  <img src="results/figures/ppi_network_ppms.png" width="48%" alt="PPI network, PPMS-specific genes">
+</p>
+
+## Pipeline
+
+```
+scripts/
+├── 01_setup/                    # install packages, download GEO data
+├── 02_qc/                       # quality control, PCA, clustering, outliers
+├── 03_differential_expression/  # limma contrasts, subtype-specific genes
+├── 04_functional_analysis/      # GO/KEGG enrichment, STRING PPI networks
+└── 05_visualization/            # Venn diagrams, volcano plots, heatmaps
 ```
 
-------------------------------------------------------------------------
+All figures are in `results/figures/` and all tables (DEGs, enrichment, network metrics) in `results/tables/`.
 
-## Dataset
+## Run it
 
-**Accession:** GSE17048\
-**Repositorio:** Gene Expression Omnibus (GEO)\
-**URL:** <https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE17048>
-
-### Características del Dataset:
-
--   **N total:** 144 muestras
-    -   36 RRMS (Remitente-Recurrente)
-    -   20 SPMS (Secundaria Progresiva)
-    -   43 PPMS (Primaria Progresiva)
-    -   45 Controles sanos
--   **Plataforma:** Illumina HumanHT-12 V3.0 expression beadchip (GPL6947)
--   **Tipo de muestra:** Sangre total (whole blood)
--   **Población:** Pacientes australianos sin tratamiento previo
-
-------------------------------------------------------------------------
-
-## Pipeline de Análisis
-
-### 1. Preparación de Datos
-
--   Descarga de matriz de expresión normalizada de GEO
--   Extracción y organización de metadatos
--   Anotación de sondas
-
-### 2. Control de Calidad y Exploración
-
--   Análisis de Componentes Principales (PCA)
--   Clustering jerárquico
--   Detección de outliers
--   Evaluación de distribuciones (boxplots, densidad)
-
-### 3. Análisis de Expresión Diferencial (limma)
-
-Seis comparaciones principales: 1. RRMS vs Control 2. SPMS vs Control 3. PPMS vs Control 4. RRMS vs SPMS 5. RRMS vs PPMS 6. SPMS vs PPMS
-
-**Criterios de significancia:** - \|log2FC\| \> 0.3 - FDR \< 0.1 (corrección Benjamini-Hochberg)
-
-### 4. Identificación de Genes Específicos
-
--   Diagramas de Venn
--   Genes únicos por subtipo
--   Genes de transición RRMS→SPMS
-
-### 5. Análisis Funcional
-
--   Enriquecimiento Gene Ontology (BP, MF, CC)
--   Análisis de rutas KEGG/Reactome
-
-### 6. Redes de Interacción
-
--   Análisis PPI con STRING
--   Identificación de genes hub
--   Análisis de módulos funcionales
-
-### 7. Validación
-
--   Comparación con literatura
-
-## Requisitos del Sistema
-
-### Software Requerido:
-
--   **R:** ≥ 4.5.0
-
-### Paquetes de R Necesarios:
-
-``` r
-# Bioconductor
-BiocManager::install(c(
-  "GEOquery",      # Descarga de datos de GEO
-  "limma",         # Expresión diferencial
-  "biomaRt",       # Anotación de genes
-  "clusterProfiler", # Enriquecimiento funcional
-  "enrichplot",    # Visualización de enriquecimiento
-  "org.Hs.eg.db",  # Base de datos de genes humanos
-  "ComplexHeatmap" # Heatmaps avanzados
-))
-
-# CRAN
-install.packages(c(
-  "tidyverse",     # Manipulación de datos
-  "pheatmap",      # Heatmaps
-  "ggplot2",       # Visualización
-  "ggrepel",       # Etiquetas en gráficos
-  "VennDiagram",   # Diagramas de Venn
-  "UpSetR",        # Gráficos UpSet
-  "RColorBrewer",  # Paletas de colores
-  "gridExtra"      # Organización de gráficos
-))
-```
-
-## Instrucciones de Uso
-
-### 1. Clonar el repositorio
-
-``` bash
-git clone https://github.com/robles0202/MS_Transcriptomics.git
-cd MS_Transcriptomics_TFM
-```
-
-### 2. Instalar dependencias
-
-``` r
+```r
 source("scripts/01_setup/install_packages.R")
-```
-
-### 3. Descargar datos
-
-``` r
 source("scripts/01_setup/download_data.R")
+source("scripts/run_all.R")   # or run the numbered scripts in order
 ```
 
-### 4. Ejecutar análisis
+Requires R ≥ 4.5 with Bioconductor (GEOquery, limma, biomaRt, clusterProfiler, enrichplot, org.Hs.eg.db, ComplexHeatmap) and tidyverse, pheatmap, ggrepel, VennDiagram, UpSetR.
 
-Los scripts deben ejecutarse en orden numérico:
+## Limitations
 
-``` r
-# Control de calidad
-source("scripts/02_qc/01_quality_control.R")
-source("scripts/02_qc/02_exploratory_analysis.R")
+- Microarray data from whole blood: cell-type composition can drive part of the signal.
+- The SPMS group is small, which limits statistical power.
+- Thresholds are permissive (exploratory analysis); results are hypotheses to validate, not biomarkers.
 
-# Expresión diferencial
-source("scripts/03_differential_expression/01_limma_analysis.R")
-
-# Y así sucesivamente...
-```
-
-## Contacto
-
-**Rubén Ballester Robles**\
-Máster en Bioinformática\
-Universidad de Valencia\
-rubaro\@alumni.uv.es
-
-**Última actualización:** Diciembre 2025
+---
+**Contact:** [robles0202.github.io](https://robles0202.github.io) · rubaro@alumni.uv.es
